@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funil de Vendas · Caixa</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0e1a;--surface:#111827;--surface2:#1a2235;--border:#1e2d45;--caixa:#005B8E;--caixa2:#0077B6;--gold:#F0A500;--gold2:#FFD166;--green:#06D6A0;--red:#EF4444;--orange:#FB923C;--text:#F0F4FF;--muted:#8899AA;--accent:#00D4FF;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;top:-200px;left:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(0,91,142,.18) 0%,transparent 70%);pointer-events:none;z-index:0;}
+  body::after{content:'';position:fixed;bottom:-200px;right:-200px;width:500px;height:500px;background:radial-gradient(circle,rgba(240,165,0,.10) 0%,transparent 70%);pointer-events:none;z-index:0;}
+  .container{max-width:1300px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+
+  header{border-bottom:1px solid var(--border);padding:18px 0;background:rgba(10,14,26,.9);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .logo-area{display:flex;align-items:center;gap:12px;}
+  .logo-badge{width:42px;height:42px;background:linear-gradient(135deg,var(--caixa),var(--caixa2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:#fff;box-shadow:0 0 20px rgba(0,91,142,.4);}
+  .logo-text h1{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;line-height:1.1;}
+  .logo-text span{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .sync-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:20px;}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .3s;}
+  .sync-dot.ok{background:var(--green);box-shadow:0 0 6px var(--green);}
+  .sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite;}
+  .sync-dot.err{background:var(--red);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  .view-bar{background:#0d1422;border-bottom:1px solid var(--border);}
+  .view-tabs{display:flex;}
+  .view-tab{flex:1;padding:13px 10px;text-align:center;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;letter-spacing:.5px;}
+  .view-tab:hover{color:var(--text);}
+  .view-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  .equipe-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:12px 0;}
+  .equipe-inner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .bar-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+  .tab-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .equipe-tab{padding:7px 18px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;}
+  .equipe-tab:hover{border-color:var(--caixa2);color:var(--text);}
+  .equipe-tab.active{background:linear-gradient(135deg,var(--caixa),var(--caixa2));border-color:var(--caixa2);color:#fff;font-weight:600;box-shadow:0 0 14px rgba(0,91,142,.4);}
+  .corretor-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 0;}
+  .corretor-tab{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;}
+  .corretor-tab:hover{border-color:var(--gold);color:var(--text);}
+  .corretor-tab.active{background:rgba(240,165,0,.12);border-color:var(--gold);color:var(--gold);font-weight:600;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+  main{padding:26px 0 80px;}
+
+  /* SCORE */
+  .score-hero{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:24px;}
+  .score-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;transition:transform .2s;}
+  .score-card:hover{transform:translateY(-2px);}
+  .score-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .score-card.total::before{background:linear-gradient(90deg,var(--caixa),var(--accent));}
+  .score-card.nivel::before{background:linear-gradient(90deg,var(--gold),var(--gold2));}
+  .score-card.meta::before{background:linear-gradient(90deg,var(--green),#00FF88);}
+  .score-card.rank::before{background:linear-gradient(90deg,#A855F7,#EC4899);}
+  .card-icon{font-size:24px;margin-bottom:8px;}
+  .card-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .card-value{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1;}
+  .score-card.total .card-value{color:var(--accent);}
+  .score-card.nivel .card-value{color:var(--gold);}
+  .score-card.meta .card-value{color:var(--green);}
+  .score-card.rank .card-value{color:#C084FC;}
+  .card-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+  .nivel-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;margin-top:7px;}
+  .nivel-ouro{background:rgba(240,165,0,.15);color:var(--gold);border:1px solid rgba(240,165,0,.3);}
+  .nivel-prata{background:rgba(148,163,184,.15);color:#94A3B8;border:1px solid rgba(148,163,184,.3);}
+  .nivel-bronze{background:rgba(180,130,80,.15);color:#B48250;border:1px solid rgba(180,130,80,.3);}
+  .nivel-base{background:rgba(100,116,139,.15);color:#64748B;border:1px solid rgba(100,116,139,.3);}
+
+  .section-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .progress-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:24px;}
+  .progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .progress-header h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+  .progress-meta{font-size:12px;color:var(--muted);}
+  .progress-bar-wrap{background:var(--surface2);border-radius:8px;height:12px;overflow:hidden;margin-bottom:10px;}
+  .progress-bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--caixa),var(--accent));transition:width .6s cubic-bezier(.4,0,.2,1);}
+  .nivel-markers{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+  .nivel-marker{display:flex;flex-direction:column;align-items:center;gap:2px;}
+
+  .funil-grid{display:grid;gap:9px;margin-bottom:24px;}
+  .etapa-card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 20px;display:grid;grid-template-columns:26px 1fr auto auto auto;align-items:center;gap:12px;transition:all .2s;position:relative;overflow:hidden;}
+  .etapa-card.readonly{grid-template-columns:26px 1fr auto auto;}
+  .etapa-card::after{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:13px 0 0 13px;}
+  .etapa-card[data-color=blue]::after{background:var(--caixa2);}
+  .etapa-card[data-color=cyan]::after{background:var(--accent);}
+  .etapa-card[data-color=purple]::after{background:#A855F7;}
+  .etapa-card[data-color=gold]::after{background:var(--gold);}
+  .etapa-card[data-color=green]::after{background:var(--green);}
+  .etapa-card[data-color=orange]::after{background:var(--orange);}
+  .etapa-card[data-color=pink]::after{background:#EC4899;}
+  .etapa-card:hover{background:var(--surface2);}
+  .etapa-num{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--border);text-align:center;}
+  .etapa-info h3{font-size:13px;font-weight:600;margin-bottom:2px;}
+  .etapa-info p{font-size:11px;color:var(--muted);}
+  .etapa-pts-label{font-size:10px;color:var(--muted);text-align:center;}
+  .etapa-pts-value{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;text-align:center;color:var(--gold);}
+  .etapa-input-wrap{display:flex;align-items:center;gap:6px;}
+  .etapa-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .etapa-btn:hover{background:var(--caixa);border-color:var(--caixa);}
+  .etapa-count{width:38px;height:28px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Syne',sans-serif;font-size:15px;font-weight:700;text-align:center;outline:none;}
+  .etapa-count:focus{border-color:var(--caixa2);}
+  .etapa-total-pts{text-align:right;min-width:65px;}
+  .pts-total-label{font-size:10px;color:var(--muted);}
+  .pts-total-val{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--accent);}
+  .etapa-geral-total{text-align:right;min-width:80px;}
+  .etapa-geral-total .gtl{font-size:10px;color:var(--muted);}
+  .etapa-geral-total .gtv{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent);}
+  .etapa-geral-count{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--text);text-align:right;min-width:55px;}
+
+  .checklist-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:24px;}
+  .check-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:9px;}
+  .check-card:hover{border-color:var(--caixa2);}
+  .check-card.done{border-color:var(--green);background:rgba(6,214,160,.05);}
+  .check-box{width:20px;height:20px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .2s;}
+  .check-card.done .check-box{background:var(--green);border-color:var(--green);}
+  .check-text h4{font-size:12px;font-weight:500;}
+  .check-text span{font-size:10px;color:var(--muted);}
+  .check-pts{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--gold);margin-left:auto;white-space:nowrap;}
+
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;}
+  .panel h3{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px;}
+  .mini-chart{display:flex;flex-direction:column;gap:8px;}
+  .chart-row{display:flex;align-items:center;gap:8px;}
+  .chart-label{font-size:11px;color:var(--muted);min-width:78px;}
+  .chart-bar-wrap{flex:1;height:7px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .chart-bar{height:100%;border-radius:4px;transition:width .8s ease;}
+  .chart-val{font-size:11px;color:var(--text);min-width:26px;text-align:right;font-weight:600;}
+  .melhoria-list{display:flex;flex-direction:column;gap:9px;}
+  .melhoria-item{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);}
+  .melhoria-icon{font-size:17px;}
+  .melhoria-content{flex:1;}
+  .melhoria-content h4{font-size:12px;font-weight:600;margin-bottom:1px;}
+  .melhoria-content p{font-size:10px;color:var(--muted);}
+  .melhoria-pts{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--orange);white-space:nowrap;}
+  .melhoria-pts.good{color:var(--green);}
+  .ranking-list{display:flex;flex-direction:column;gap:7px;}
+  .ranking-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);transition:all .2s;}
+  .ranking-item:hover{border-color:var(--caixa);}
+  .ranking-item.me{border-color:var(--gold);background:rgba(240,165,0,.05);}
+  .rank-pos{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;min-width:22px;text-align:center;}
+  .rank-1{color:var(--gold);}.rank-2{color:#94A3B8;}.rank-3{color:#B48250;}
+  .rank-pos.me-pos{color:var(--accent);}
+  .rank-name{flex:1;font-size:13px;}
+  .rank-equipe-tag{font-size:10px;color:var(--muted);}
+  .rank-pts{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);}
+
+  /* EQUIPE RANK */
+  .equipe-rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+  .equipe-rank-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:transform .2s;}
+  .equipe-rank-card:hover{transform:translateY(-2px);}
+  .equipe-rank-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .erc-1::before{background:linear-gradient(90deg,var(--gold),var(--gold2));}
+  .erc-2::before{background:linear-gradient(90deg,#94A3B8,#CBD5E1);}
+  .erc-3::before{background:linear-gradient(90deg,#B48250,#D4A574);}
+  .erc-4::before{background:linear-gradient(90deg,var(--caixa),var(--accent));}
+  .erc-pos{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1;margin-bottom:4px;}
+  .erc-1 .erc-pos{color:var(--gold);}.erc-2 .erc-pos{color:#94A3B8;}.erc-3 .erc-pos{color:#B48250;}.erc-4 .erc-pos{color:var(--caixa2);}
+  .erc-nome{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:2px;}
+  .erc-pts{font-size:13px;color:var(--muted);}
+  .erc-pts strong{color:var(--accent);font-size:18px;}
+  .erc-bar-wrap{height:6px;background:var(--surface2);border-radius:4px;margin-top:10px;overflow:hidden;}
+  .erc-bar{height:100%;border-radius:4px;transition:width .8s ease;}
+  .erc-1 .erc-bar{background:linear-gradient(90deg,var(--gold),var(--gold2));}.erc-2 .erc-bar{background:#94A3B8;}.erc-3 .erc-bar{background:#B48250;}.erc-4 .erc-bar{background:var(--caixa2);}
+  .erc-corretores{margin-top:10px;font-size:11px;color:var(--muted);}
+
+  /* GERAL */
+  .geral-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .gst-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;}
+  .gst-icon{font-size:22px;margin-bottom:6px;}
+  .gst-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .gst-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent);}
+  .gst-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+  /* ===== CALENDÁRIO ===== */
+  .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .cal-header h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
+  .cal-nav{display:flex;gap:8px;}
+  .cal-nav-btn{padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+  .cal-nav-btn:hover{background:var(--caixa);border-color:var(--caixa);}
+
+  .cal-filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center;}
+  .cal-filter-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .cal-filter-btn{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:all .2s;}
+  .cal-filter-btn:hover{border-color:var(--caixa2);color:var(--text);}
+  .cal-filter-btn.active{background:var(--surface2);border-color:var(--accent);color:var(--accent);}
+
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:24px;}
+  .cal-weekday{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:8px 0;text-transform:uppercase;letter-spacing:1px;}
+  .cal-day{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 8px;min-height:80px;cursor:pointer;transition:all .2s;position:relative;display:flex;flex-direction:column;gap:4px;}
+  .cal-day:hover{border-color:var(--caixa2);background:var(--surface2);}
+  .cal-day.today{border-color:var(--accent);box-shadow:0 0 10px rgba(0,212,255,.15);}
+  .cal-day.selected{border-color:var(--gold);background:rgba(240,165,0,.08);}
+  .cal-day.empty{background:transparent;border-color:transparent;cursor:default;}
+  .cal-day.empty:hover{background:transparent;border-color:transparent;}
+  .cal-day.has-data{border-color:var(--caixa);}
+  .cal-day-num{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:var(--text);}
+  .cal-day.today .cal-day-num{color:var(--accent);}
+  .cal-day.empty .cal-day-num{color:transparent;}
+  .cal-day-pts{font-size:10px;font-weight:700;color:var(--green);}
+  .cal-day-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto;}
+  .cal-dot{width:6px;height:6px;border-radius:50%;}
+
+  /* DETALHE DIA */
+  .dia-detalhe{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:24px;}
+  .dia-detalhe-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .dia-detalhe-header h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+  .dia-detalhe-sub{font-size:13px;color:var(--muted);}
+  .dia-empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
+  .dia-empty .di-icon{font-size:36px;margin-bottom:12px;}
+
+  .corretor-dia-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+  .corretor-dia-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;}
+  .cdc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .cdc-nome{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+  .cdc-equipe{font-size:10px;color:var(--muted);}
+  .cdc-pts{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--accent);}
+  .cdc-etapas{display:flex;flex-direction:column;gap:5px;}
+  .cdc-etapa-row{display:flex;align-items:center;gap:8px;}
+  .cdc-etapa-icon{font-size:13px;width:20px;text-align:center;}
+  .cdc-etapa-label{flex:1;font-size:11px;color:var(--muted);}
+  .cdc-etapa-val{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);}
+  .cdc-etapa-pts{font-size:10px;color:var(--green);}
+
+  /* SAVE BAR */
+  .save-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(10,14,26,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:12px 24px;display:flex;justify-content:center;gap:12px;align-items:center;z-index:100;}
+  .save-summary{font-size:13px;color:var(--muted);}
+  .save-summary strong{color:var(--text);}
+  .btn-save{padding:9px 22px;background:linear-gradient(135deg,var(--caixa),var(--caixa2));border:none;border-radius:10px;color:#fff;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 15px rgba(0,91,142,.4);}
+  .btn-save:hover{transform:translateY(-1px);}
+  .btn-save:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .btn-reset{padding:9px 16px;background:transparent;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;}
+  .btn-reset:hover{border-color:var(--red);color:var(--red);}
+
+  .loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:999;}
+  .loading-overlay.hidden{display:none;}
+  .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-text{font-family:'Syne',sans-serif;font-size:14px;color:var(--muted);}
+  .toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#000;padding:8px 20px;border-radius:100px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:300;pointer-events:none;}
+  .toast.err{background:var(--red);color:#fff;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media(max-width:900px){
+    .score-hero,.geral-stats{grid-template-columns:1fr 1fr;}
+    .bottom-grid,.equipe-rank-grid{grid-template-columns:1fr;}
+    .checklist-grid{grid-template-columns:1fr 1fr;}
+    .etapa-card{grid-template-columns:22px 1fr auto;}
+    .etapa-pts-label,.etapa-pts-value,.etapa-total-pts{display:none;}
+    .cal-grid{grid-template-columns:repeat(7,1fr);gap:3px;}
+    .cal-day{min-height:55px;padding:6px 4px;}
+    .cal-day-num{font-size:12px;}
+    .corretor-dia-grid{grid-template-columns:1fr;}
+  }
+  @media(max-width:600px){
+    .score-hero,.geral-stats{grid-template-columns:1fr 1fr;}
+    .checklist-grid{grid-template-columns:1fr;}
+    .equipe-rank-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Carregando dados…</div>
+</div>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo-area">
+        <div class="logo-badge">CX</div>
+        <div class="logo-text">
+          <h1>Funil de Vendas</h1>
+          <span>Plano Associativo · Caixa Econômica</span>
+        </div>
+      </div>
+      <div class="sync-badge">
+        <div class="sync-dot" id="syncDot"></div>
+        <span id="syncLabel">Conectando…</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="view-bar">
+  <div class="container" style="padding:0;">
+    <div class="view-tabs">
+      <button class="view-tab active" onclick="setView('corretor',this)">👤 Corretor</button>
+      <button class="view-tab" onclick="setView('equipes',this)">🏅 Equipes</button>
+      <button class="view-tab" onclick="setView('geral',this)">📊 Geral</button>
+      <button class="view-tab" onclick="setView('calendario',this)">📅 Calendário</button>
+    </div>
+  </div>
+</div>
+
+<div id="selectorBars">
+  <div class="equipe-bar">
+    <div class="container"><div class="equipe-inner"><span class="bar-label">Equipe</span><div class="tab-row" id="equipeTabs"></div></div></div>
+  </div>
+  <div class="corretor-bar">
+    <div class="container"><div class="equipe-inner"><span class="bar-label">Corretor</span><div class="tab-row" id="corretorTabs"></div></div></div>
+  </div>
+</div>
+
+<main>
+<div class="container">
+
+  <!-- CORRETOR -->
+  <div class="view active" id="view-corretor">
+    <div class="score-hero">
+      <div class="score-card total"><div class="card-icon">⭐</div><div class="card-label">Pontuação</div><div class="card-value" id="totalPts">0</div><div class="card-sub">pontos acumulados</div></div>
+      <div class="score-card nivel"><div class="card-icon">🏅</div><div class="card-label">Nível</div><div class="card-value" id="nivelNome">Base</div><div id="nivelBadge" class="nivel-badge nivel-base">⬜ Iniciante</div></div>
+      <div class="score-card meta"><div class="card-icon">🎯</div><div class="card-label">Meta do Mês</div><div class="card-value" id="metaPct">0%</div><div class="card-sub" id="metaSub"></div></div>
+      <div class="score-card rank"><div class="card-icon">🏆</div><div class="card-label">Ranking</div><div class="card-value" id="rankPos">#1</div><div class="card-sub" id="rankSub"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-header"><h3>Progresso para próximo nível</h3><span class="progress-meta" id="progressMeta"></span></div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+      <div class="nivel-markers">
+        <div class="nivel-marker"><span>0</span><span>Base</span></div>
+        <div class="nivel-marker"><span>700</span><span>🥉 Bronze</span></div>
+        <div class="nivel-marker"><span>1400</span><span>🥈 Prata</span></div>
+        <div class="nivel-marker"><span>2100</span><span>🥇 Ouro</span></div>
+        <div class="nivel-marker"><span>2800</span><span>💎 Diamante</span></div>
+      </div>
+    </div>
+    <div class="section-title">Etapas do Funil</div>
+    <div class="funil-grid" id="funilGrid"></div>
+    <div class="section-title">Atividades Diárias</div>
+    <div class="checklist-grid" id="checklistGrid"></div>
+    <div class="bottom-grid">
+      <div class="panel"><h3>📊 Distribuição por Etapa</h3><div class="mini-chart" id="miniChart"></div></div>
+      <div class="panel"><h3>🔥 Pontos de Melhoria</h3><div class="melhoria-list" id="melhoriaList"></div></div>
+    </div>
+    <div class="bottom-grid">
+      <div class="panel"><h3>🏆 Ranking Geral</h3><div class="ranking-list" id="rankingGeral"></div></div>
+      <div class="panel"><h3>⚡ Ranking da Equipe</h3><div class="ranking-list" id="rankingEquipe"></div></div>
+    </div>
+  </div>
+
+  <!-- EQUIPES -->
+  <div class="view" id="view-equipes">
+    <div class="section-title" style="margin-top:4px;">Classificação das Equipes</div>
+    <div class="equipe-rank-grid" id="equipeRankGrid"></div>
+    <div class="bottom-grid">
+      <div class="panel"><h3>📊 Pontuação por Equipe</h3><div class="mini-chart" id="equipeChart"></div></div>
+      <div class="panel"><h3>👥 Média por Corretor</h3><div class="mini-chart" id="equipeMedia"></div></div>
+    </div>
+    <div class="section-title">Detalhamento por Equipe</div>
+    <div id="equipeDetalhe"></div>
+  </div>
+
+  <!-- GERAL -->
+  <div class="view" id="view-geral">
+    <div class="geral-stats">
+      <div class="gst-card"><div class="gst-icon">👥</div><div class="gst-label">Corretores</div><div class="gst-val" id="gTotalCorretores">18</div><div class="gst-sub">ativos</div></div>
+      <div class="gst-card"><div class="gst-icon">⭐</div><div class="gst-label">Pontuação Total</div><div class="gst-val" id="gTotalPts">0</div><div class="gst-sub">todas as equipes</div></div>
+      <div class="gst-card"><div class="gst-icon">📈</div><div class="gst-label">Média</div><div class="gst-val" id="gMedia">0</div><div class="gst-sub">pts/corretor</div></div>
+      <div class="gst-card"><div class="gst-icon">🎉</div><div class="gst-label">Fechamentos</div><div class="gst-val" id="gFechamentos">0</div><div class="gst-sub">contratos</div></div>
+    </div>
+    <div class="section-title">Funil Consolidado</div>
+    <div class="funil-grid" id="funilGeral"></div>
+    <div class="bottom-grid">
+      <div class="panel"><h3>📊 Pontos por Etapa</h3><div class="mini-chart" id="geralChart"></div></div>
+      <div class="panel"><h3>🏆 Top 10 Corretores</h3><div class="ranking-list" id="top10"></div></div>
+    </div>
+  </div>
+
+  <!-- CALENDÁRIO -->
+  <div class="view" id="view-calendario">
+    <div class="cal-header">
+      <h2 id="calTitulo"></h2>
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="mudaMes(-1)">‹ Anterior</button>
+        <button class="cal-nav-btn" onclick="mudaMes(1)">Próximo ›</button>
+      </div>
+    </div>
+
+    <div class="cal-filter-bar">
+      <span class="cal-filter-label">Filtrar:</span>
+      <button class="cal-filter-btn active" onclick="setCalFiltro('todos',this)">Todas as Equipes</button>
+      <button class="cal-filter-btn" onclick="setCalFiltro('The Chosm',this)">The Chosm</button>
+      <button class="cal-filter-btn" onclick="setCalFiltro('Falcão',this)">Falcão</button>
+      <button class="cal-filter-btn" onclick="setCalFiltro('Código V',this)">Código V</button>
+      <button class="cal-filter-btn" onclick="setCalFiltro('Dinâmica',this)">Dinâmica</button>
+    </div>
+
+    <div class="cal-grid" id="calGrid"></div>
+
+    <div class="dia-detalhe" id="diaDetalhe" style="display:none;">
+      <div class="dia-detalhe-header">
+        <div>
+          <h3 id="diaTitulo"></h3>
+          <div class="dia-detalhe-sub" id="diaSub"></div>
+        </div>
+      </div>
+      <div id="diaConteudo"></div>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<div class="save-bar" id="saveBar">
+  <span class="save-summary">Equipe: <strong id="saveEquipe">-</strong> · Corretor: <strong id="saveName">-</strong> · <strong id="savePts">0 pts</strong></span>
+  <button class="btn-reset" onclick="resetCorretor()">↺ Zerar</button>
+  <button class="btn-save" id="btnSave" onclick="salvarDados()">💾 Salvar</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const EQUIPES_DATA=[
+  {nome:'The Chosm',corretores:['Fatima','Uanderson','Marlene','Everson','Fernanda']},
+  {nome:'Falcão',   corretores:['Wendel','Andrea','Jocivan','Andre','Neuza','Ricardo','Ataides','Leandro']},
+  {nome:'Código V', corretores:['Roberto','Cristina','Thais']},
+  {nome:'Dinâmica', corretores:['Cassia','Sandra']},
+];
+const EQUIPE_COLORS=['#F0A500','#00D4FF','#A855F7','#06D6A0'];
+const ETAPAS=[
+  {id:'prospectar',label:'Prospecção Ativa',       desc:'Contatos novos abordados',                   pts:10, color:'blue',  icon:'📞'},
+  {id:'qualificar',label:'Qualificação de Lead',   desc:'Lead qualificado',                            pts:10, color:'cyan',  icon:'✅'},
+  {id:'apresentar',label:'Apresentação do Produto',desc:'Apresentação do plano associativo',           pts:5,  color:'purple',icon:'🏢'},
+  {id:'simulacao', label:'Simulação Financeira',   desc:'Simulação de crédito entregue',               pts:5,  color:'gold',  icon:'💰'},
+  {id:'proposta',  label:'Proposta Enviada',        desc:'Proposta formal e documentação iniciada',     pts:20, color:'orange',icon:'📄'},
+  {id:'visita',    label:'Visita ao Imóvel',        desc:'Visita realizada com o cliente',              pts:15, color:'pink',  icon:'🏠'},
+  {id:'fechamento',label:'Fechamento / Contrato',   desc:'Contrato assinado e plano ativado',           pts:100,color:'green', icon:'🎉'},
+];
+const CHECKLIST=[
+  {id:'crm',        label:'CRM Atualizado',      desc:'Interações registradas',           pts:5 },
+  {id:'followup',   label:'Follow-up Realizado', desc:'Retorno para leads em espera',     pts:8 },
+  {id:'meta_diaria',label:'Meta Diária Atingida',desc:'5 novos contatos',                pts:10},
+  {id:'capacitacao',label:'Capacitação',          desc:'Treinamento consumido',           pts:5 },
+  {id:'indicacao',  label:'Indicação Solicitada', desc:'Pediu indicação a cliente atual', pts:8 },
+  {id:'redes',      label:'Conteúdo nas Redes',   desc:'Post ou story publicado',         pts:10},
+];
+const NIVEIS=[
+  {nome:'Base',    pts:0,   badge:'⬜ Iniciante',cls:'nivel-base'  },
+  {nome:'Bronze',  pts:700, badge:'🥉 Bronze',   cls:'nivel-bronze'},
+  {nome:'Prata',   pts:1400,badge:'🥈 Prata',    cls:'nivel-prata' },
+  {nome:'Ouro',    pts:2100,badge:'🥇 Ouro',     cls:'nivel-ouro'  },
+  {nome:'Diamante',pts:2800,badge:'💎 Diamante', cls:'nivel-ouro'  },
+];
+const META_MES=1000;
+const STORAGE_KEY='funil-caixa-v1';
+const HIST_KEY='funil-caixa-hist-v1';
+
+// allDados: dados acumulados {key: {etapas,checks}}
+// histDados: histórico por dia {YYYY-MM-DD: {key: {etapas}}}
+let allDados={}, histDados={};
+let eqIdx=0,crIdx=0,currentView='corretor';
+let calAno=new Date().getFullYear(),calMes=new Date().getMonth();
+let calFiltro='todos',diaSelecionado=null;
+let autoRefreshTimer=null;
+
+const hoje=()=>{ const d=new Date(); return d.toISOString().split('T')[0]; };
+function key(eq,cr){return eq+'||'+cr;}
+function getDados(eq,cr){return allDados[key(eq,cr)]||{etapas:{},checks:{}};}
+function setDados(eq,cr,d){allDados[key(eq,cr)]=d;}
+function calcPts(d){
+  let t=0;
+  ETAPAS.forEach(e=>{t+=(parseInt(d.etapas[e.id])||0)*e.pts;});
+  CHECKLIST.forEach(c=>{if(d.checks[c.id])t+=c.pts;});
+  return t;
+}
+function getNivel(pts){let n=NIVEIS[0];for(let x of NIVEIS){if(pts>=x.pts)n=x;}return n;}
+function getProx(pts){for(let x of NIVEIS){if(pts<x.pts)return x;}return null;}
+function calcEquipePts(eq){return eq.corretores.reduce((s,cr)=>s+calcPts(getDados(eq.nome,cr)),0);}
+
+// Histórico: salva snapshot do dia atual
+function snapshotHoje(){
+  const data=hoje();
+  if(!histDados[data]) histDados[data]={};
+  EQUIPES_DATA.forEach(eq=>{
+    eq.corretores.forEach(cr=>{
+      const d=getDados(eq.nome,cr);
+      const k=key(eq.nome,cr);
+      // só salva se tiver algo
+      const temAlgo=ETAPAS.some(e=>(parseInt(d.etapas[e.id])||0)>0);
+      if(temAlgo) histDados[data][k]={etapas:{...d.etapas}};
+    });
+  });
+}
+
+/* SYNC */
+function setSyncStatus(s,l){
+  document.getElementById('syncDot').className='sync-dot '+s;
+  document.getElementById('syncLabel').textContent=l;
+}
+async function carregarDados(){
+  setSyncStatus('syncing','Carregando…');
+  try{
+    const r1=await window.storage.get(STORAGE_KEY,true);
+    if(r1&&r1.value) allDados=JSON.parse(r1.value);
+  }catch(e){}
+  try{
+    const r2=await window.storage.get(HIST_KEY,true);
+    if(r2&&r2.value) histDados=JSON.parse(r2.value);
+  }catch(e){}
+  setSyncStatus('ok','Sincronizado');
+  document.getElementById('loadingOverlay').classList.add('hidden');
+  renderAll();
+  agendarRefresh();
+}
+async function salvarDados(){
+  const btn=document.getElementById('btnSave'); btn.disabled=true;
+  setSyncStatus('syncing','Salvando…');
+  snapshotHoje();
+  try{
+    await window.storage.set(STORAGE_KEY,JSON.stringify(allDados),true);
+    await window.storage.set(HIST_KEY,JSON.stringify(histDados),true);
+    setSyncStatus('ok','Sincronizado'); showToast('Salvo e sincronizado! ✅');
+  }catch(e){ setSyncStatus('err','Erro ao salvar'); showToast('Erro!',true); }
+  btn.disabled=false;
+}
+async function refreshDados(){
+  setSyncStatus('syncing','Atualizando…');
+  try{
+    const r1=await window.storage.get(STORAGE_KEY,true);
+    if(r1&&r1.value) allDados=JSON.parse(r1.value);
+    const r2=await window.storage.get(HIST_KEY,true);
+    if(r2&&r2.value) histDados=JSON.parse(r2.value);
+    setSyncStatus('ok','Sincronizado');
+  }catch(e){ setSyncStatus('err','Sem conexão'); }
+  renderAll();
+}
+function agendarRefresh(){if(autoRefreshTimer)clearInterval(autoRefreshTimer);autoRefreshTimer=setInterval(refreshDados,30000);}
+
+/* VIEW */
+function setView(v,btn){
+  currentView=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.view-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  btn.classList.add('active');
+  const isCorretor=v==='corretor';
+  document.getElementById('selectorBars').style.display=isCorretor?'':'none';
+  document.getElementById('saveBar').style.display=isCorretor?'':'none';
+  renderAll();
+}
+
+/* RENDER TABS */
+function renderEquipeTabs(){
+  const c=document.getElementById('equipeTabs'); c.innerHTML='';
+  EQUIPES_DATA.forEach((eq,i)=>{
+    const b=document.createElement('button');
+    b.className='equipe-tab'+(i===eqIdx?' active':'');
+    b.textContent=eq.nome;
+    b.onclick=()=>{eqIdx=i;crIdx=0;renderAll();};
+    c.appendChild(b);
+  });
+}
+function renderCorretorTabs(){
+  const c=document.getElementById('corretorTabs'); c.innerHTML='';
+  EQUIPES_DATA[eqIdx].corretores.forEach((nome,i)=>{
+    const b=document.createElement('button');
+    b.className='corretor-tab'+(i===crIdx?' active':'');
+    b.textContent=nome;
+    b.onclick=()=>{crIdx=i;renderAll();};
+    c.appendChild(b);
+  });
+}
+
+/* FUNIL CORRETOR */
+function renderFunil(){
+  const grid=document.getElementById('funilGrid');
+  const d=getDados(EQUIPES_DATA[eqIdx].nome,EQUIPES_DATA[eqIdx].corretores[crIdx]);
+  grid.innerHTML='';
+  ETAPAS.forEach((e,idx)=>{
+    const count=parseInt(d.etapas[e.id])||0;
+    const div=document.createElement('div');
+    div.className='etapa-card'; div.dataset.color=e.color;
+    div.innerHTML=`
+      <div class="etapa-num">${idx+1}</div>
+      <div class="etapa-info"><h3>${e.icon} ${e.label}</h3><p>${e.desc}</p></div>
+      <div><div class="etapa-pts-label">pts</div><div class="etapa-pts-value">${e.pts}</div></div>
+      <div class="etapa-input-wrap">
+        <button class="etapa-btn" onclick="changeCount('${e.id}',-1)">−</button>
+        <input class="etapa-count" type="number" min="0" value="${count}"
+          oninput="setCount('${e.id}',this.value)" onchange="setCount('${e.id}',this.value)"/>
+        <button class="etapa-btn" onclick="changeCount('${e.id}',1)">+</button>
+      </div>
+      <div class="etapa-total-pts"><div class="pts-total-label">subtotal</div><div class="pts-total-val" id="sub_${e.id}">${count*e.pts}</div></div>`;
+    grid.appendChild(div);
+  });
+}
+function renderChecklist(){
+  const grid=document.getElementById('checklistGrid');
+  const eq=EQUIPES_DATA[eqIdx].nome,cr=EQUIPES_DATA[eqIdx].corretores[crIdx];
+  const d=getDados(eq,cr); grid.innerHTML='';
+  CHECKLIST.forEach(ch=>{
+    const done=!!d.checks[ch.id];
+    const div=document.createElement('div');
+    div.className='check-card'+(done?' done':'');
+    div.onclick=()=>{const dd=getDados(eq,cr);dd.checks[ch.id]=!dd.checks[ch.id];setDados(eq,cr,dd);renderAll();};
+    div.innerHTML=`<div class="check-box">${done?'✓':''}</div><div class="check-text"><h4>${ch.label}</h4><span>${ch.desc}</span></div><span class="check-pts">+${ch.pts}</span>`;
+    grid.appendChild(div);
+  });
+}
+function updateScoreCorretor(){
+  const eqNome=EQUIPES_DATA[eqIdx].nome,crNome=EQUIPES_DATA[eqIdx].corretores[crIdx];
+  const d=getDados(eqNome,crNome);
+  const pts=calcPts(d),nivel=getNivel(pts),prox=getProx(pts);
+  document.getElementById('totalPts').textContent=pts;
+  document.getElementById('nivelNome').textContent=nivel.nome;
+  const badge=document.getElementById('nivelBadge'); badge.textContent=nivel.badge; badge.className='nivel-badge '+nivel.cls;
+  document.getElementById('metaPct').textContent=Math.min(100,Math.round(pts/META_MES*100))+'%';
+  document.getElementById('metaSub').textContent=`Meta: ${META_MES} · Faltam: ${Math.max(0,META_MES-pts)}`;
+  if(prox){
+    const pct=Math.min(100,Math.round((pts-nivel.pts)/(prox.pts-nivel.pts)*100));
+    document.getElementById('progressBar').style.width=pct+'%';
+    document.getElementById('progressMeta').textContent=`${pts-nivel.pts}/${prox.pts-nivel.pts} pts para ${prox.nome}`;
+  } else {
+    document.getElementById('progressBar').style.width='100%';
+    document.getElementById('progressMeta').textContent='🏆 Nível máximo!';
+  }
+  ETAPAS.forEach(e=>{const el=document.getElementById('sub_'+e.id);if(el)el.textContent=(parseInt(d.etapas[e.id])||0)*e.pts;});
+  const todos=[];
+  EQUIPES_DATA.forEach(eq=>{eq.corretores.forEach(cr=>{todos.push({nome:cr,equipe:eq.nome,pts:calcPts(getDados(eq.nome,cr)),isMe:eq.nome===eqNome&&cr===crNome});});});
+  todos.sort((a,b)=>b.pts-a.pts);
+  const myRank=todos.findIndex(r=>r.isMe)+1;
+  document.getElementById('rankPos').textContent='#'+myRank;
+  document.getElementById('rankSub').textContent=`entre ${todos.length}`;
+  const cols=['rank-1','rank-2','rank-3'];
+  document.getElementById('rankingGeral').innerHTML=todos.slice(0,8).map((r,i)=>`
+    <div class="ranking-item ${r.isMe?'me':''}">
+      <span class="rank-pos ${cols[i]||''} ${r.isMe?'me-pos':''}">${i+1}</span>
+      <div style="flex:1"><div class="rank-name">${r.nome}${r.isMe?' ←':''}</div><div class="rank-equipe-tag">${r.equipe}</div></div>
+      <span class="rank-pts">${r.pts}</span>
+    </div>`).join('');
+  const eqRank=EQUIPES_DATA[eqIdx].corretores.map(cr=>({nome:cr,pts:calcPts(getDados(eqNome,cr)),isMe:cr===crNome})).sort((a,b)=>b.pts-a.pts);
+  document.getElementById('rankingEquipe').innerHTML=eqRank.map((r,i)=>`
+    <div class="ranking-item ${r.isMe?'me':''}">
+      <span class="rank-pos ${cols[i]||''} ${r.isMe?'me-pos':''}">${i+1}</span>
+      <span class="rank-name">${r.nome}${r.isMe?' ←':''}</span>
+      <span class="rank-pts">${r.pts}</span>
+    </div>`).join('');
+  const maxV=Math.max(1,...ETAPAS.map(e=>(parseInt(d.etapas[e.id])||0)*e.pts));
+  const barC=['#0077B6','#00D4FF','#A855F7','#F0A500','#FB923C','#EC4899','#06D6A0'];
+  document.getElementById('miniChart').innerHTML=ETAPAS.map((e,i)=>{
+    const v=(parseInt(d.etapas[e.id])||0)*e.pts;
+    return `<div class="chart-row"><span class="chart-label">${e.label.split(' ')[0]}</span><div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(v/maxV*100)}%;background:${barC[i]}"></div></div><span class="chart-val">${v}</span></div>`;
+  }).join('');
+  const gaps=ETAPAS.filter(e=>(parseInt(d.etapas[e.id])||0)===0).slice(0,4);
+  document.getElementById('melhoriaList').innerHTML=gaps.length===0
+    ?'<div class="melhoria-item"><span class="melhoria-icon">🎯</span><div class="melhoria-content"><h4>Excelente!</h4><p>Todas as etapas ativas</p></div><span class="melhoria-pts good">✓</span></div>'
+    :gaps.map(e=>`<div class="melhoria-item"><span class="melhoria-icon">${e.icon}</span><div class="melhoria-content"><h4>${e.label}</h4><p>Sem registro</p></div><span class="melhoria-pts">+${e.pts}/item</span></div>`).join('');
+  document.getElementById('saveEquipe').textContent=eqNome;
+  document.getElementById('saveName').textContent=crNome;
+  document.getElementById('savePts').textContent=pts+' pts';
+}
+
+/* RANKING EQUIPES */
+function renderRankingEquipes(){
+  const ranked=EQUIPES_DATA.map((eq,i)=>{
+    const pts=calcEquipePts(eq),media=Math.round(pts/eq.corretores.length);
+    return {eq,pts,media,color:EQUIPE_COLORS[i],idx:i};
+  }).sort((a,b)=>b.pts-a.pts);
+  const maxPts=Math.max(1,ranked[0].pts);
+  const ercCls=['erc-1','erc-2','erc-3','erc-4'];
+  document.getElementById('equipeRankGrid').innerHTML=ranked.map((r,i)=>`
+    <div class="equipe-rank-card ${ercCls[i]}">
+      <div class="erc-pos">#${i+1}</div>
+      <div class="erc-nome">${r.eq.nome}</div>
+      <div class="erc-pts">Total: <strong>${r.pts}</strong> pts</div>
+      <div class="erc-bar-wrap"><div class="erc-bar" style="width:${Math.round(r.pts/maxPts*100)}%"></div></div>
+      <div class="erc-corretores">Média: ${r.media} pts · ${r.eq.corretores.length} corretores</div>
+    </div>`).join('');
+  document.getElementById('equipeChart').innerHTML=ranked.map(r=>`
+    <div class="chart-row"><span class="chart-label">${r.eq.nome.split(' ')[0]}</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(r.pts/maxPts*100)}%;background:${r.color}"></div></div>
+    <span class="chart-val">${r.pts}</span></div>`).join('');
+  const maxM=Math.max(1,...ranked.map(r=>r.media));
+  document.getElementById('equipeMedia').innerHTML=ranked.map(r=>`
+    <div class="chart-row"><span class="chart-label">${r.eq.nome.split(' ')[0]}</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(r.media/maxM*100)}%;background:${r.color}"></div></div>
+    <span class="chart-val">${r.media}</span></div>`).join('');
+  document.getElementById('equipeDetalhe').innerHTML=ranked.map((r,ri)=>{
+    const cr2=r.eq.corretores.map(cr=>({nome:cr,pts:calcPts(getDados(r.eq.nome,cr))})).sort((a,b)=>b.pts-a.pts);
+    const cols=['rank-1','rank-2','rank-3'];
+    return `<div style="margin-bottom:20px;">
+      <div class="section-title">${r.eq.nome} <span style="color:${r.color};margin-left:8px;">#${ri+1}</span></div>
+      <div class="panel"><div class="ranking-list">
+        ${cr2.map((c,i)=>`<div class="ranking-item"><span class="rank-pos ${cols[i]||''}">${i+1}</span><span class="rank-name">${c.nome}</span><span class="rank-pts">${c.pts}</span></div>`).join('')}
+      </div></div></div>`;
+  }).join('');
+}
+
+/* FUNIL GERAL */
+function renderFunilGeral(){
+  const total=EQUIPES_DATA.reduce((s,eq)=>s+eq.corretores.length,0);
+  let tPts=0,tFech=0;
+  EQUIPES_DATA.forEach(eq=>{eq.corretores.forEach(cr=>{const d=getDados(eq.nome,cr);tPts+=calcPts(d);tFech+=(parseInt(d.etapas.fechamento)||0);});});
+  document.getElementById('gTotalCorretores').textContent=total;
+  document.getElementById('gTotalPts').textContent=tPts;
+  document.getElementById('gMedia').textContent=Math.round(tPts/total);
+  document.getElementById('gFechamentos').textContent=tFech;
+  const grid=document.getElementById('funilGeral'); grid.innerHTML='';
+  ETAPAS.forEach((e,idx)=>{
+    let tc=0,tp=0;
+    EQUIPES_DATA.forEach(eq=>{eq.corretores.forEach(cr=>{const v=parseInt(getDados(eq.nome,cr).etapas[e.id])||0;tc+=v;tp+=v*e.pts;});});
+    const div=document.createElement('div');
+    div.className='etapa-card readonly'; div.dataset.color=e.color;
+    div.innerHTML=`<div class="etapa-num">${idx+1}</div><div class="etapa-info"><h3>${e.icon} ${e.label}</h3><p>${e.desc}</p></div>
+      <div><div class="etapa-pts-label">pts</div><div class="etapa-pts-value">${e.pts}</div></div>
+      <div class="etapa-geral-count">${tc}</div>
+      <div class="etapa-geral-total"><div class="gtl">total pts</div><div class="gtv">${tp}</div></div>`;
+    grid.appendChild(div);
+  });
+  const maxV=Math.max(1,...ETAPAS.map(e=>{let s=0;EQUIPES_DATA.forEach(eq=>{eq.corretores.forEach(cr=>{s+=(parseInt(getDados(eq.nome,cr).etapas[e.id])||0)*e.pts;});});return s;}));
+  const barC=['#0077B6','#00D4FF','#A855F7','#F0A500','#FB923C','#EC4899','#06D6A0'];
+  document.getElementById('geralChart').innerHTML=ETAPAS.map((e,i)=>{
+    let v=0;EQUIPES_DATA.forEach(eq=>{eq.corretores.forEach(cr=>{v+=(parseInt(getDados(eq.nome,cr).etapas[e.id])||0)*e.pts;});});
+    return `<div class="chart-row"><span class="chart-label">${e.label.split(' ')[0]}</span><div class="chart-bar-wrap"><div class="chart-bar" style="width:${Math.round(v/maxV*100)}%;background:${barC[i]}"></div></div><span class="chart-val">${v}</span></div>`;
+  }).join('');
+  const todos=[];
+  EQUIPES_DATA.forEach((eq,i)=>{eq.corretores.forEach(cr=>{todos.push({nome:cr,equipe:eq.nome,pts:calcPts(getDados(eq.nome,cr)),color:EQUIPE_COLORS[i]});});});
+  todos.sort((a,b)=>b.pts-a.pts);
+  const cols=['rank-1','rank-2','rank-3'];
+  document.getElementById('top10').innerHTML=todos.slice(0,10).map((r,i)=>`
+    <div class="ranking-item">
+      <span class="rank-pos ${cols[i]||''}">${i+1}</span>
+      <div style="flex:1"><div class="rank-name">${r.nome}</div><div class="rank-equipe-tag" style="color:${r.color}">${r.equipe}</div></div>
+      <span class="rank-pts">${r.pts}</span>
+    </div>`).join('');
+}
+
+/* ===== CALENDÁRIO ===== */
+function setCalFiltro(f,btn){
+  calFiltro=f;
+  document.querySelectorAll('.cal-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCalendario();
+}
+function mudaMes(d){
+  calMes+=d;
+  if(calMes>11){calMes=0;calAno++;}
+  if(calMes<0){calMes=11;calAno--;}
+  renderCalendario();
+}
+
+function ptsDia(dataStr){
+  const diaData=histDados[dataStr];
+  if(!diaData) return 0;
+  let total=0;
+  const equipesFiltro=calFiltro==='todos'?EQUIPES_DATA:EQUIPES_DATA.filter(eq=>eq.nome===calFiltro);
+  equipesFiltro.forEach(eq=>{
+    eq.corretores.forEach(cr=>{
+      const k=key(eq.nome,cr);
+      if(diaData[k]){
+        ETAPAS.forEach(e=>{total+=(parseInt(diaData[k].etapas[e.id])||0)*e.pts;});
+      }
+    });
+  });
+  return total;
+}
+
+function corretoresDia(dataStr){
+  const diaData=histDados[dataStr];
+  if(!diaData) return 0;
+  const equipesFiltro=calFiltro==='todos'?EQUIPES_DATA:EQUIPES_DATA.filter(eq=>eq.nome===calFiltro);
+  let count=0;
+  equipesFiltro.forEach(eq=>{eq.corretores.forEach(cr=>{if(diaData[key(eq.nome,cr)])count++;});});
+  return count;
+}
+
+function renderCalendario(){
+  const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('calTitulo').textContent=`${meses[calMes]} ${calAno}`;
+  const grid=document.getElementById('calGrid');
+  const dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const hojeStr=hoje();
+  const primeiroDia=new Date(calAno,calMes,1).getDay();
+  const ultimoDia=new Date(calAno,calMes+1,0).getDate();
+
+  let html=dias.map(d=>`<div class="cal-weekday">${d}</div>`).join('');
+  for(let i=0;i<primeiroDia;i++) html+=`<div class="cal-day empty"><div class="cal-day-num">.</div></div>`;
+
+  for(let dia=1;dia<=ultimoDia;dia++){
+    const dataStr=`${calAno}-${String(calMes+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+    const pts=ptsDia(dataStr);
+    const nCr=corretoresDia(dataStr);
+    const isHoje=dataStr===hojeStr;
+    const isSel=dataStr===diaSelecionado;
+    const hasData=pts>0;
+    const cls=['cal-day',isHoje?'today':'',isSel?'selected':'',hasData?'has-data':''].filter(Boolean).join(' ');
+
+    // dots por equipe
+    let dots='';
+    if(hasData){
+      EQUIPES_DATA.forEach((eq,ei)=>{
+        const diaData=histDados[dataStr];
+        if(!diaData) return;
+        if(calFiltro!=='todos'&&eq.nome!==calFiltro) return;
+        const temAlgo=eq.corretores.some(cr=>{const k=key(eq.nome,cr);return diaData[k]&&ETAPAS.some(e=>(parseInt(diaData[k].etapas[e.id])||0)>0);});
+        if(temAlgo) dots+=`<div class="cal-dot" style="background:${EQUIPE_COLORS[ei]}"></div>`;
+      });
+    }
+
+    html+=`<div class="${cls}" onclick="selecionaDia('${dataStr}')">
+      <div class="cal-day-num">${dia}</div>
+      ${pts>0?`<div class="cal-day-pts">+${pts} pts</div>`:''}
+      ${nCr>0?`<div style="font-size:9px;color:var(--muted)">${nCr} corretor${nCr>1?'es':''}</div>`:''}
+      <div class="cal-day-dots">${dots}</div>
+    </div>`;
+  }
+  grid.innerHTML=html;
+
+  if(diaSelecionado) renderDiaDetalhe(diaSelecionado);
+}
+
+function selecionaDia(dataStr){
+  diaSelecionado=dataStr;
+  renderCalendario();
+  renderDiaDetalhe(dataStr);
+}
+
+function renderDiaDetalhe(dataStr){
+  const detalhe=document.getElementById('diaDetalhe');
+  const diaData=histDados[dataStr];
+  const [ano,mes,dia]=dataStr.split('-');
+  const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  document.getElementById('diaTitulo').textContent=`${parseInt(dia)} de ${meses[parseInt(mes)-1]} de ${ano}`;
+
+  const equipesFiltro=calFiltro==='todos'?EQUIPES_DATA:EQUIPES_DATA.filter(eq=>eq.nome===calFiltro);
+
+  if(!diaData){
+    document.getElementById('diaConteudo').innerHTML=`<div class="dia-empty"><div class="di-icon">📭</div>Nenhum registro salvo neste dia.</div>`;
+    document.getElementById('diaSub').textContent='';
+    detalhe.style.display='';
+    return;
+  }
+
+  // monta cards por corretor
+  let totalDia=0, totalCorretores=0;
+  let cards='';
+  equipesFiltro.forEach((eq,ei)=>{
+    eq.corretores.forEach(cr=>{
+      const k=key(eq.nome,cr);
+      const d=diaData[k];
+      if(!d) return;
+      const temAlgo=ETAPAS.some(e=>(parseInt(d.etapas[e.id])||0)>0);
+      if(!temAlgo) return;
+      let ptsCorr=0;
+      ETAPAS.forEach(e=>{ptsCorr+=(parseInt(d.etapas[e.id])||0)*e.pts;});
+      totalDia+=ptsCorr; totalCorretores++;
+      const etapasHTML=ETAPAS.filter(e=>(parseInt(d.etapas[e.id])||0)>0).map(e=>{
+        const v=parseInt(d.etapas[e.id])||0;
+        return `<div class="cdc-etapa-row">
+          <span class="cdc-etapa-icon">${e.icon}</span>
+          <span class="cdc-etapa-label">${e.label}</span>
+          <span class="cdc-etapa-val">${v}</span>
+          <span class="cdc-etapa-pts">+${v*e.pts}</span>
+        </div>`;
+      }).join('');
+      cards+=`<div class="corretor-dia-card">
+        <div class="cdc-header">
+          <div><div class="cdc-nome">${cr}</div><div class="cdc-equipe" style="color:${EQUIPE_COLORS[ei]}">${eq.nome}</div></div>
+          <div class="cdc-pts">${ptsCorr} pts</div>
+        </div>
+        <div class="cdc-etapas">${etapasHTML}</div>
+      </div>`;
+    });
+  });
+
+  document.getElementById('diaSub').textContent=`${totalCorretores} corretor${totalCorretores!==1?'es':''} · ${totalDia} pts no total`;
+  document.getElementById('diaConteudo').innerHTML=totalCorretores===0
+    ?`<div class="dia-empty"><div class="di-icon">📭</div>Nenhum registro neste dia para o filtro selecionado.</div>`
+    :`<div class="corretor-dia-grid">${cards}</div>`;
+  detalhe.style.display='';
+}
+
+function changeCount(id,delta){const eq=EQUIPES_DATA[eqIdx].nome,cr=EQUIPES_DATA[eqIdx].corretores[crIdx];const d=getDados(eq,cr);d.etapas[id]=Math.max(0,(parseInt(d.etapas[id])||0)+delta);setDados(eq,cr,d);renderAll();}
+function setCount(id,val){const eq=EQUIPES_DATA[eqIdx].nome,cr=EQUIPES_DATA[eqIdx].corretores[crIdx];const d=getDados(eq,cr);d.etapas[id]=Math.max(0,parseInt(val)||0);setDados(eq,cr,d);updateScoreCorretor();}
+async function resetCorretor(){const eq=EQUIPES_DATA[eqIdx].nome,cr=EQUIPES_DATA[eqIdx].corretores[crIdx];if(!confirm('Zerar dados de '+cr+'?'))return;setDados(eq,cr,{etapas:{},checks:{}});await salvarDados();renderAll();}
+
+function showToast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(err?' err':'')+' show';setTimeout(()=>t.className='toast'+(err?' err':''),2500);}
+
+function renderAll(){
+  if(currentView==='corretor'){renderEquipeTabs();renderCorretorTabs();renderFunil();renderChecklist();updateScoreCorretor();}
+  else if(currentView==='equipes') renderRankingEquipes();
+  else if(currentView==='geral') renderFunilGeral();
+  else if(currentView==='calendario') renderCalendario();
+}
+
+carregarDados();
+</script>
+</body>
+</html>
